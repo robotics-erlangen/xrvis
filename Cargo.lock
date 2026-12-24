@@ -1354,7 +1354,7 @@ checksum = "bff34eb29ff4b8a8688bc7299f14fb6b597461ca80fec03ed7d22939ab33e48f"
 [[package]]
 name = "bevy_mod_openxr"
 version = "0.6.0"
-source = "git+https://github.com/awtterpip/bevy_oxr.git?rev=ce6799dbca9d80f2a658d39ad6ac4dc58c2fdc0d#ce6799dbca9d80f2a658d39ad6ac4dc58c2fdc0d"
+source = "git+https://github.com/awtterpip/bevy_oxr.git?rev=e33b525269a7bdb7016c7607d99839f94bac8ba7#e33b525269a7bdb7016c7607d99839f94bac8ba7"
 dependencies = [
  "android_system_properties",
  "ash",
@@ -1380,7 +1380,7 @@ dependencies = [
 [[package]]
 name = "bevy_mod_xr"
 version = "0.6.0"
-source = "git+https://github.com/awtterpip/bevy_oxr.git?rev=ce6799dbca9d80f2a658d39ad6ac4dc58c2fdc0d#ce6799dbca9d80f2a658d39ad6ac4dc58c2fdc0d"
+source = "git+https://github.com/awtterpip/bevy_oxr.git?rev=e33b525269a7bdb7016c7607d99839f94bac8ba7#e33b525269a7bdb7016c7607d99839f94bac8ba7"
 dependencies = [
  "bevy_app",
  "bevy_camera",
@@ -5111,7 +5111,7 @@ dependencies = [
 [[package]]
 name = "schminput"
 version = "0.5.0"
-source = "git+https://github.com/MaximilianHausen/Schminput.git?rev=b4ef651d01aa06465f8cee6b84c62540a6f8202c#b4ef651d01aa06465f8cee6b84c62540a6f8202c"
+source = "git+https://github.com/MaximilianHausen/Schminput.git?rev=49e4c2b8867787ddc0a32de443b1bec9eb4998eb#49e4c2b8867787ddc0a32de443b1bec9eb4998eb"
 dependencies = [
  "atomicow",
  "bevy",
