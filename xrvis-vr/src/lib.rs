@@ -1,9 +1,11 @@
+use bevy::app::ScheduleRunnerPlugin;
 use bevy::core_pipeline::prepass::DepthPrepass;
 use bevy::ecs::relationship::RelationshipSourceCollection;
 use bevy::prelude::*;
 use bevy::render::pipelined_rendering::PipelinedRenderingPlugin;
 use bevy::render::view::NoIndirectDrawing;
 use bevy::window::ExitCondition;
+use bevy::winit::WinitPlugin;
 use bevy_mod_openxr::add_xr_plugins;
 use bevy_mod_openxr::exts::OxrExtensions;
 use bevy_mod_openxr::features::fb_passthrough::OxrFbPassthroughPlugin;
@@ -30,27 +32,40 @@ pub fn main() -> AppExit {
 
     // XR setup
     app.add_plugins(
-        // Disabling pipelining improves input latency at the cost of some performance
-        add_xr_plugins(DefaultPlugins.build().disable::<PipelinedRenderingPlugin>())
-            .set(OxrInitPlugin {
-                app_info: AppInfo {
-                    name: "XrVis".into(),
-                    version: Version(0, 1, 0), // TODO: Parse from env!("CARGO_PKG_VERSION")
-                },
-                exts: {
-                    let mut exts = OxrExtensions::default();
-                    exts.ext_hand_interaction = true;
-                    exts.ext_hand_tracking = true;
-                    exts.fb_passthrough = true;
-                    exts
-                },
-                ..default()
-            })
-            .set(WindowPlugin {
-                primary_window: None,
-                exit_condition: ExitCondition::DontExit,
-                ..Default::default()
-            }),
+        add_xr_plugins(
+            DefaultPlugins
+                .build()
+                // Disabling pipelining improves input latency at the cost of some performance.
+                .disable::<PipelinedRenderingPlugin>()
+                // Disable WinitPlugin because presentation is handled by OpenXR and having winit just messes up frame pacing.
+                .disable::<WinitPlugin>()
+                // Basic main loop to replace WinitPlugin
+                .add(ScheduleRunnerPlugin::default())
+                // Only initialize for its message types
+                .set(WindowPlugin {
+                    primary_window: None,
+                    exit_condition: ExitCondition::DontExit,
+                    ..Default::default()
+                })
+                // All input is handled through OpenXR
+                .disable::<PointerInputPlugin>(),
+        )
+        .set(OxrInitPlugin {
+            app_info: AppInfo {
+                name: "XrVis".into(),
+                version: Version(0, 1, 0), // TODO: Parse from env!("CARGO_PKG_VERSION")
+            },
+            exts: {
+                let mut exts = OxrExtensions::default();
+                exts.ext_hand_interaction = true;
+                exts.ext_hand_tracking = true;
+                exts.fb_passthrough = true;
+                exts
+            },
+            ..default()
+        })
+        .add(OxrFbPassthroughPlugin)
+        .add(bevy_mod_xr::hand_debug_gizmos::HandGizmosPlugin),
     )
     .insert_resource(OxrSessionConfig {
         blend_mode_preference: vec![
@@ -59,9 +74,11 @@ pub fn main() -> AppExit {
         ],
         ..default()
     })
-    .add_plugins(OxrFbPassthroughPlugin)
-    .add_plugins(bevy_mod_xr::hand_debug_gizmos::HandGizmosPlugin)
     .insert_resource(ClearColor(Color::NONE));
+
+    // Without the WinitPlugin, we need to poll Android events manually
+    #[cfg(target_os = "android")]
+    app.add_systems(First, poll_android_events);
 
     // App setup
     app.add_plugins(ssl_game_plugin)
@@ -81,6 +98,34 @@ pub fn main() -> AppExit {
         });
 
     app.run()
+}
+
+#[cfg(target_os = "android")]
+fn poll_android_events(
+    mut app_exit: MessageWriter<AppExit>,
+    _main_thread: bevy::ecs::system::NonSendMarker,
+) {
+    use bevy::android::android_activity::{MainEvent, PollEvent};
+    use std::time::Duration;
+
+    let Some(android_app) = bevy::android::ANDROID_APP.get() else {
+        return;
+    };
+
+    loop {
+        let mut received_main_event = false;
+        android_app.poll_events(Some(Duration::ZERO), |event| {
+            if let PollEvent::Main(main_event) = event {
+                received_main_event = true;
+                if matches!(main_event, MainEvent::Destroy) {
+                    app_exit.write(AppExit::Success);
+                }
+            }
+        });
+        if !received_main_event {
+            break;
+        }
+    }
 }
 
 #[derive(Component)]
