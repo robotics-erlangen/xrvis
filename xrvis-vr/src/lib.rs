@@ -10,6 +10,7 @@ use bevy_mod_openxr::features::fb_passthrough::OxrFbPassthroughPlugin;
 use bevy_mod_openxr::init::OxrInitPlugin;
 use bevy_mod_openxr::resources::OxrSessionConfig;
 use bevy_mod_openxr::types::{AppInfo, EnvironmentBlendMode, Version};
+use bevy_mod_xr::camera::XrCamera;
 use sslgame::fields::Field;
 use sslgame::hosts::visualizations::{
     AllHostVisualizations, Visualization, VisualizationInstance, VisualizationUsages,
@@ -87,7 +88,7 @@ struct CameraModified;
 
 fn modify_cameras(
     mut commands: Commands,
-    cameras: Query<Entity, (With<Camera>, Without<CameraModified>)>,
+    cameras: Query<Entity, (With<XrCamera>, Without<CameraModified>)>,
 ) {
     for cam in cameras {
         commands
